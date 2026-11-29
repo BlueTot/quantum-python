@@ -7,21 +7,49 @@ QuantumPython is an experimental high-level quantum programming language that ai
 
 ## Documentation
 
-Documentation is contained within the file DOC.md, please read that!
+- [Proposed language API](docs/quantumpython-api.md)
+- [Legacy prototype documentation](docs/DOC.md)
 
-## Installation
+## Development setup
 
-To install, clone the repository to your computer:
+Use Python 3.13 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+From the repository root, install the package and development dependencies:
 
-```bash
-git clone https://BlueTot/QuantumPython
+```console
+uv sync --locked
 ```
 
-To use the library, place the libary file `qython.py` in the **same** directory as your code file
+Run the automated tests:
 
-To use the features provided in the documentation, import the feature from the libary `qython`
-
-```python
-from qython import qsv
+```console
+uv run --locked pytest
 ```
 
+If dependency downloads fail with an `UnknownIssuer` certificate error, use
+`uv --system-certs sync --locked` to trust certificates from the operating system.
+
+The smoke tests check that `qython` is installed and run a one-qubit circuit on
+Qiskit Aer: prepare one, measure it, and verify all 32 shots return one. Execution
+is local and does not require an IBM Quantum account.
+
+`pyproject.toml` declares the dependencies, and `uv.lock` records their resolved
+versions. Commit both when changing dependencies. `.python-version` selects
+Python 3.13; `.venv` and generated build/test files are ignored.
+
+GitHub Actions runs the tests and builds distributions on Windows and Linux.
+
+Build a wheel and source distribution with:
+
+```console
+uv build
+```
+
+## Implementation status
+
+The installed `qython` package lives in `src/qython/`. It is currently a package
+scaffold; the proposed `@q.program`, register, and execution APIs are not yet
+implemented.
+
+The earlier prototype remains in `src/qpl/qython.py`, with its example in
+`src/program.py`. These files use the legacy API and are not exported by the new
+package.
