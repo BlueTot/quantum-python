@@ -46,9 +46,20 @@ uv build
 
 ## Implementation status
 
-The installed `qython` package lives in `src/qython/`. It is currently a package
-scaffold; the proposed `@q.program`, register, and execution APIs are not yet
-implemented.
+The installed `qython` package lives in `src/qython/`. It supports isolated
+`@q.program` builds, registers, terminal measurement, ideal execution, per-shot
+results, and reusable `@q.unitary` operations with `q.adjoint`. See the
+[implementation guide](docs/implementation.md) for supported operations,
+architecture, examples, and current restrictions.
+
+Run the four-item Grover example from section 1 of the proposal:
+
+```console
+uv run --locked python examples/grover_four.py
+```
+
+The ideal result is `{2: 100}`. Private scratch allocation in unitaries,
+mid-circuit feedback, and the later sections of the API remain future work.
 
 The earlier prototype remains in `src/qpl/qython.py`, with its example in
 `src/program.py`. These files use the legacy API and are not exported by the new
