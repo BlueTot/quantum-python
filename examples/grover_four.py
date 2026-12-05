@@ -21,4 +21,5 @@ def grover_four(marked):
 
 if __name__ == "__main__":
     circuit = grover_four.build(2)
+    print(circuit.to_qiskit().draw(output="text"))
     print(circuit.run(shots=100, backend="ideal").counts())
