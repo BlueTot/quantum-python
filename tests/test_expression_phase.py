@@ -6,7 +6,7 @@ from math import pi
 import pytest
 from qiskit.quantum_info import Operator
 
-import qython as q
+import exqueri as xq
 
 
 def _operator(program):
@@ -20,11 +20,11 @@ def _assert_matrix_close(actual, expected):
 
 
 def test_composed_predicate_phase_marks_only_the_matching_little_endian_label():
-    @q.program
+    @xq.program
     def marked():
-        word = q.uint(2)
-        flag = q.bit()
-        q.phase(pi * ((word == 1) & ~(flag == 0)))
+        word = xq.uint(2)
+        flag = xq.bit()
+        xq.phase(pi * ((word == 1) & ~(flag == 0)))
 
     actual = _operator(marked.build())
     expected = [1] * 8
@@ -38,12 +38,12 @@ def test_composed_predicate_phase_marks_only_the_matching_little_endian_label():
 
 
 def test_conjunction_reads_overlapping_source_wires():
-    @q.program
+    @xq.program
     def marked():
-        word = q.uint(2)
+        word = xq.uint(2)
         # Both predicates read the same physical wires; composition must not
         # allocate or duplicate those wires.
-        q.phase(pi * ((word == 1) & (word != 0)))
+        xq.phase(pi * ((word == 1) & (word != 0)))
 
     actual = _operator(marked.build())
     expected = [1, -1, 1, 1]
@@ -52,11 +52,11 @@ def test_conjunction_reads_overlapping_source_wires():
 
 
 def test_bare_bit_and_constant_angle_are_valid_phase_operands():
-    @q.program
+    @xq.program
     def marked():
-        flag = q.bit()
-        q.phase(flag)
-        q.phase(0.37)
+        flag = xq.bit()
+        xq.phase(flag)
+        xq.phase(0.37)
 
     actual = _operator(marked.build())
     assert actual[0, 0] == pytest.approx(cmath.exp(1j * 0.37))
@@ -64,16 +64,16 @@ def test_bare_bit_and_constant_angle_are_valid_phase_operands():
 
 
 def test_adjoint_reverses_a_phase_expression_exactly():
-    @q.unitary
+    @xq.unitary
     def mark(word):
         alias = word
-        q.phase(0.49 * ((alias == 2) & (word != 0)))
+        xq.phase(0.49 * ((alias == 2) & (word != 0)))
 
-    @q.program
+    @xq.program
     def round_trip():
-        word = q.uint(2)
+        word = xq.uint(2)
         mark(word)
-        q.adjoint(mark)(word)
+        xq.adjoint(mark)(word)
 
     _assert_matrix_close(
         _operator(round_trip.build()),
@@ -82,42 +82,42 @@ def test_adjoint_reverses_a_phase_expression_exactly():
 
 
 def test_word_register_is_not_a_boolean_or_real_phase_expression():
-    @q.program
+    @xq.program
     def invalid():
-        word = q.uint(2)
-        q.phase(word)
+        word = xq.uint(2)
+        xq.phase(word)
 
     with pytest.raises((TypeError, ValueError)):
         invalid.build()
 
 
 def test_phase_rejects_non_expression_domains():
-    @q.program
+    @xq.program
     def invalid():
-        q.phase("not an angle")
+        xq.phase("not an angle")
 
     with pytest.raises((TypeError, ValueError)):
         invalid.build()
 
 
 def test_classical_measurement_cannot_be_used_as_a_quantum_phase_source():
-    @q.program
+    @xq.program
     def invalid():
-        flag = q.measure(q.bit())
-        q.phase(flag)
+        flag = xq.measure(xq.bit())
+        xq.phase(flag)
 
     with pytest.raises(TypeError):
         invalid.build()
 
 
 def test_saved_predicate_reads_wires_after_alias_update():
-    @q.program
+    @xq.program
     def flip_then_mark():
-        word = q.uint(2)
+        word = xq.uint(2)
         alias = word[0]
         mark = ((word ^ 2) < 2) & ~alias
-        q.x(alias)
-        q.phase(0.71 * mark)
+        xq.x(alias)
+        xq.phase(0.71 * mark)
 
     actual = _operator(flip_then_mark.build())
     for initial in range(4):

@@ -1,17 +1,17 @@
 # Building and running programs
 
 The implementation covers building and running programs and the register and
-expression operators in sections 1 and 2 of the [API proposal](quantumpython-api.md).
+expression operators in sections 1 and 2 of the [API proposal](exqueri-api.md).
 
 ## Program lifecycle
 
 ```python
-import qython as q
+import exqueri as xq
 
-@q.program
+@xq.program
 def read_value(value):
-    word = q.uint(3, init=value)
-    return q.measure(word)
+    word = xq.uint(3, init=value)
+    return xq.measure(word)
 
 circuit = read_value.build(6)
 result = circuit.run(backend="ideal", shots=32)
@@ -45,12 +45,12 @@ does not change the built program or subsequent executions.
 
 | Operation | Supported behavior |
 | --- | --- |
-| `q.bit(init=0)`, `q.uint(width, init=0)` | Basis-state allocation; positive widths and fitting nonnegative integer initial values |
+| `xq.bit(init=0)`, `xq.uint(width, init=0)` | Basis-state allocation; positive widths and fitting nonnegative integer initial values |
 | `word.width`, `word[j]`, iteration | Build-time width and little-endian qubit views; index zero is least significant |
-| `q.h(word)` | Hadamard on each wire |
-| `q.x(bit)`, `q.z(bit)`, `q.rx(bit, theta)` | Single-qubit gates; rotation angles are finite real radians |
-| `q.phase(theta)`, `q.phase(theta * predicate)` | Constant or predicate-dependent phase, preserving global phase |
-| `q.measure(register)` | Terminal computational-basis measurement, yielding a deferred handle |
+| `xq.h(word)` | Hadamard on each wire |
+| `xq.x(bit)`, `xq.z(bit)`, `xq.rx(bit, theta)` | Single-qubit gates; rotation angles are finite real radians |
+| `xq.phase(theta)`, `xq.phase(theta * predicate)` | Constant or predicate-dependent phase, preserving global phase |
+| `xq.measure(register)` | Terminal computational-basis measurement, yielding a deferred handle |
 
 Predicates reference their source wires. Creating one emits no gates; consuming
 it in `phase` reads those wires at that point in the circuit. After the first
@@ -59,7 +59,7 @@ applying gates is rejected in this initial implementation.
 
 ## Registers and expressions
 
-`q.bit()` and `word[j]` produce Boolean operands. `q.uint(w)` produces an
+`xq.bit()` and `word[j]` produce Boolean operands. `xq.uint(w)` produces an
 unsigned word, including when `w == 1`. Measuring a register preserves its
 operand type for use in subsequent expressions. A directly returned
 measurement still yields a Python `int`, including for a single bit.
@@ -70,7 +70,7 @@ measurement still yields a Python `int`, including for a single bit.
 | `word < k` | Unsigned word and a fitting literal | Boolean |
 | `a ^ b`, `a & b` | Two Booleans or two unsigned words of equal width | Boolean or same-width word |
 | `~p` | Boolean | Boolean complement |
-| `theta * p`, `p * theta` | Finite real angle and a quantum Boolean | Angle for `q.phase` |
+| `theta * p`, `p * theta` | Finite real angle and a quantum Boolean | Angle for `xq.phase` |
 
 Bitwise operators also accept fitting literals on either side. Boolean
 operands accept `True`, `False`, `1`, and `0`. Unsigned operands accept
@@ -81,15 +81,15 @@ as in `(word < 3) & (word != 0)`. Python conditionals and chained comparisons
 require a concrete truth value and raise a build-time error on symbolic values.
 
 ```python
-import qython as q
+import exqueri as xq
 
-@q.program
+@xq.program
 def parity():
-    word = q.uint(2)
-    q.h(word)
+    word = xq.uint(2)
+    xq.h(word)
     odd = word[0] ^ word[1]
-    q.phase(0.5 * odd)
-    low, high = q.measure(word[0]), q.measure(word[1])
+    xq.phase(0.5 * odd)
+    low, high = xq.measure(word[0]), xq.measure(word[1])
     return low, high, low ^ high
 
 for low, high, odd in parity.build().run(shots=32).samples():
@@ -109,18 +109,18 @@ the distinct source wires. For a predicate reading `n` wires this requires
 ## Reusable unitary operations
 
 ```python
-@q.unitary
+@xq.unitary
 def prepare(bit, theta):
-    q.h(bit)
-    q.rx(bit, theta)
-    q.phase(theta)
+    xq.h(bit)
+    xq.rx(bit, theta)
+    xq.phase(theta)
 
-@q.program
+@xq.program
 def round_trip():
-    bit = q.bit()
+    bit = xq.bit()
     prepare(bit, 0.3)
-    q.adjoint(prepare)(bit, 0.3)
-    return q.measure(bit)
+    xq.adjoint(prepare)(bit, 0.3)
+    return xq.measure(bit)
 
 assert round_trip.build().run(shots=16).counts() == {0: 16}
 ```

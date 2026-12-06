@@ -5,18 +5,18 @@ Run from the repository root with: uv run --locked python examples/grover_four.p
 
 from math import pi
 
-import qython as q
+import exqueri as xq
 
 
-@q.program
+@xq.program
 def grover_four(marked):
-    x = q.uint(2)
-    q.h(x)
-    q.phase(pi * (x == marked))
-    q.h(x)
-    q.phase(pi * (x != 0))
-    q.h(x)
-    return q.measure(x)
+    x = xq.uint(2)
+    xq.h(x)
+    xq.phase(pi * (x == marked))
+    xq.h(x)
+    xq.phase(pi * (x != 0))
+    xq.h(x)
+    return xq.measure(x)
 
 
 if __name__ == "__main__":

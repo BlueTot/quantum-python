@@ -5,22 +5,21 @@ from math import pi
 import pytest
 from qiskit.quantum_info import Operator
 
-from qython import core as q
-from qython.unitary import adjoint, unitary
+import exqueri as xq
 
 
 def test_unitary_preserves_metadata_and_static_arguments():
-    @unitary
+    @xq.unitary
     def rotate(target, theta, *, repetitions=1):
         """Rotate a supplied qubit."""
         for _ in range(repetitions):
-            q.rx(target, theta)
+            xq.rx(target, theta)
 
-    @q.program
+    @xq.program
     def experiment():
-        target = q.bit()
+        target = xq.bit()
         rotate(target, pi / 2, repetitions=2)
-        return q.measure(target)
+        return xq.measure(target)
 
     assert rotate.__name__ == "rotate"
     assert rotate.__doc__ == "Rotate a supplied qubit."
@@ -28,37 +27,37 @@ def test_unitary_preserves_metadata_and_static_arguments():
 
 
 def test_adjoint_reverses_gate_order_and_angles():
-    @unitary
+    @xq.unitary
     def prepare(target):
-        q.h(target)
-        q.rx(target, pi / 3)
-        q.z(target)
+        xq.h(target)
+        xq.rx(target, pi / 3)
+        xq.z(target)
 
-    @q.program
+    @xq.program
     def experiment():
-        target = q.bit()
+        target = xq.bit()
         prepare(target)
-        adjoint(prepare)(target)
-        return q.measure(target)
+        xq.adjoint(prepare)(target)
+        return xq.measure(target)
 
     assert experiment.build().run(shots=16).counts() == {0: 16}
 
 
 def test_adjoint_preserves_global_phase_exactly():
-    @unitary
+    @xq.unitary
     def phased(target):
-        q.phase(pi / 3)
-        q.x(target)
+        xq.phase(pi / 3)
+        xq.x(target)
 
-    @q.program
+    @xq.program
     def forward():
-        target = q.bit()
+        target = xq.bit()
         phased(target)
 
-    @q.program
+    @xq.program
     def backward():
-        target = q.bit()
-        adjoint(phased)(target)
+        target = xq.bit()
+        xq.adjoint(phased)(target)
 
     original = Operator(forward.build().to_qiskit()).data
     inverse = Operator(backward.build().to_qiskit()).data
@@ -66,32 +65,32 @@ def test_adjoint_preserves_global_phase_exactly():
 
 
 def test_nested_unitaries_and_double_adjoint():
-    @unitary
+    @xq.unitary
     def flip(target):
-        q.x(target)
+        xq.x(target)
 
-    @unitary
+    @xq.unitary
     def outer(target):
-        q.h(target)
+        xq.h(target)
         flip(target)
 
-    @q.program
+    @xq.program
     def experiment():
-        target = q.bit()
-        adjoint(adjoint(outer))(target)
-        adjoint(outer)(target)
-        return q.measure(target)
+        target = xq.bit()
+        xq.adjoint(xq.adjoint(outer))(target)
+        xq.adjoint(outer)(target)
+        return xq.measure(target)
 
     assert experiment.build().run(shots=8).counts() == {0: 8}
 
 
-@pytest.mark.parametrize("effect", [lambda target: q.measure(target), lambda target: q.bit()])
+@pytest.mark.parametrize("effect", [lambda target: xq.measure(target), lambda target: xq.bit()])
 def test_unitary_rejects_irreversible_effects(effect):
-    operation = unitary(effect)
+    operation = xq.unitary(effect)
 
-    @q.program
+    @xq.program
     def experiment():
-        target = q.bit()
+        target = xq.bit()
         operation(target)
 
     with pytest.raises((TypeError, ValueError, RuntimeError)):
@@ -99,40 +98,40 @@ def test_unitary_rejects_irreversible_effects(effect):
 
 
 def test_failed_unitary_discards_partial_recording():
-    @unitary
+    @xq.unitary
     def invalid(target):
-        q.x(target)
+        xq.x(target)
         return 123
 
-    @q.program
+    @xq.program
     def experiment():
-        target = q.bit()
+        target = xq.bit()
         with pytest.raises(TypeError, match="return"):
             invalid(target)
-        return q.measure(target)
+        return xq.measure(target)
 
     assert experiment.build().run(shots=8).counts() == {0: 8}
 
 
 def test_unitary_restores_capture_after_body_exception():
-    @unitary
+    @xq.unitary
     def invalid(target):
-        q.x(target)
+        xq.x(target)
         raise LookupError("body failed")
 
-    @q.program
+    @xq.program
     def experiment():
-        target = q.bit()
+        target = xq.bit()
         with pytest.raises(LookupError, match="body failed"):
             invalid(target)
-        q.x(target)
-        return q.measure(target)
+        xq.x(target)
+        return xq.measure(target)
 
     assert experiment.build().run(shots=8).counts() == {1: 8}
 
 
 def test_unitary_requires_active_build():
-    @unitary
+    @xq.unitary
     def empty():
         pass
 
@@ -142,35 +141,35 @@ def test_unitary_requires_active_build():
 
 def test_adjoint_rejects_undeclared_callable():
     with pytest.raises(TypeError, match="unitary"):
-        adjoint(lambda: None)
+        xq.adjoint(lambda: None)
 
 
 def test_unitary_rejects_noncallable():
     with pytest.raises(TypeError, match="callable"):
-        unitary(123)
+        xq.unitary(123)
 
 
 def test_unitary_rejects_async_function_without_running_it():
     async def asynchronous(target):
-        q.x(target)
+        xq.x(target)
 
     with pytest.raises(TypeError, match="synchronous"):
-        unitary(asynchronous)
+        xq.unitary(asynchronous)
 
 
 def test_unitary_rejects_generator_function_without_running_it():
     def generator(target):
-        q.x(target)
+        xq.x(target)
         yield target
 
     with pytest.raises(TypeError, match="synchronous"):
-        unitary(generator)
+        xq.unitary(generator)
 
 
 def test_unitary_rejects_async_generator_function():
     async def generator(target):
-        q.x(target)
+        xq.x(target)
         yield target
 
     with pytest.raises(TypeError, match="synchronous"):
-        unitary(generator)
+        xq.unitary(generator)

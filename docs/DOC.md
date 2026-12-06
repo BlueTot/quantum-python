@@ -1,7 +1,10 @@
-# Documentation
+# ExQueri prototype documentation
+
+The prototype examples use `import qpl.exqueri as xq` with `src/` on the Python import path.
+For the installed package, see the [implementation guide](implementation.md).
 
 ## Data 
-In classical computing, the fundamental data type is the binary integer, which is an array of bits. Likewise, in quantum computing, the fundamental data type is the quantum register, which is an array of qubits. In QuantumPython, there are two supported types of quantum registers:
+In classical computing, the fundamental data type is the binary integer, which is an array of bits. Likewise, in quantum computing, the fundamental data type is the quantum register, which is an array of qubits. In ExQueri, there are two supported types of quantum registers:
 
   `qsv` : A modifiable quantum register <br/>
   `qconst` : A quantum constant
@@ -10,20 +13,20 @@ Operations that are normally available on a `qsv` like `.h()`, `.store()`, `meas
 
 `qsv`'s can be declared as follows: 
 ```python
-<var> = qsv(<num_bits>, <initial_classical_value>)
+<var> = xq.qsv(<num_bits>, <initial_classical_value>)
 ```
 `qconst`'s can be also declared in a similar fashion, with the same arguments.
 
 ## Superposition & Parallel Processing
 
-One of the fundamental properties of `qsv`'s is that they can be in superposition, i.e. they can represent multiple states at once. As a result, `qsv`'s cannot be compared to integers in a classical sense, as one is a _collection_ of objects whilst the other is just an object. Hence, in QuantumPython, `qsv`'s are thought of as sets of quantum states, which each quantum state has a value and a probability amplitude.
+One of the fundamental properties of `qsv`'s is that they can be in superposition, i.e. they can represent multiple states at once. As a result, `qsv`'s cannot be compared to integers in a classical sense, as one is a _collection_ of objects whilst the other is just an object. Hence, in ExQueri, `qsv`'s are thought of as sets of quantum states, which each quantum state has a value and a probability amplitude.
 
-Operations can be applied to `qsv`'s as well like normal integers (e.g. adding 1). When `qsv`'s are in superposition, due to the principle of linearity, the operation is applied to each state in the `qsv` all at the same time (i.e. parallel processing in a classical sense) Hence, in QuantumPython, whenever you apply any operation on a `qsv`, the `parallelize` decorator must be applied so that parallel processing is invoked.
+Operations can be applied to `qsv`'s as well like normal integers (e.g. adding 1). When `qsv`'s are in superposition, due to the principle of linearity, the operation is applied to each state in the `qsv` all at the same time (i.e. parallel processing in a classical sense) Hence, in ExQueri, whenever you apply any operation on a `qsv`, the `parallelize` decorator must be applied so that parallel processing is invoked.
 
-Parallel processing in QuantumPython can be defined as so:
+Parallel processing in ExQueri can be defined as so:
 ```python
-@auto_execute
-@parallelize(<set of states to process>)
+@xq.auto_execute
+@xq.parallelize(<set of states to process>)
 def <function_name> (state):
   ...
   ...
@@ -41,10 +44,10 @@ As a side note, `qsv`'s are _mutable_ data types, and they _cannot_ be copied us
 
 ## Conditional Logic
 
-Conditional logic in quantum computing works similarly to classical computing, except that the `parallelize` operator must be applied first, as a `qsv` and a `qconst` cannot be directly compared if the `qsv` is in superposition. In QuantumPython, if statements can be declared by the context manager `qif`.
+Conditional logic in quantum computing works similarly to classical computing, except that the `parallelize` operator must be applied first, as a `qsv` and a `qconst` cannot be directly compared if the `qsv` is in superposition. In ExQueri, if statements can be declared by the context manager `qif`.
 
 ```python
-with qif(<quantum boolean>):
+with xq.qif(<quantum boolean>):
   ...
 ```
 The input to a `qif` must be a quantum boolean, which is basically a 1-bit `qsv`. Boolean expressions can also be substituted in instead, for example `qstate == qconst`
@@ -59,12 +62,12 @@ Currently, the only two boolean operators that are supported are `==` and `and`
 
 - To view the contents of the quantum circuit being built behind the scenes, one can use the `printqc` function, which takes no arguments and returns nothing
 ```python
-from qython import printqc
-printqc()
+import qpl.exqueri as xq
+xq.printqc()
 ```
 
 - To check the number of qubits being used at a particular instance, one can use the `qmemcount` function, which takes no arguments and returns an integer
 ```python
-from qython import qmemcount
-print(qmemcount())
+import qpl.exqueri as xq
+print(xq.qmemcount())
 ```

@@ -1,19 +1,19 @@
-from qython import qsv, qconst, quantum, measure, parallelize, auto_execute, qif, qmemcount, printqc
+import qpl.exqueri as xq
 
-x = qsv(3, 0)
+x = xq.qsv(3, 0)
 x.h()
 
-y = qsv(3, 0)
-z = qconst(3, 6)
+y = xq.qsv(3, 0)
+z = xq.qconst(3, 6)
 
-@auto_execute
-@parallelize(x.states)
+@xq.auto_execute
+@xq.parallelize(x.states)
 def process_item(state):
-    with qif(state == z):
+    with xq.qif(state == z):
         y.store(state)
     return
 
-n = measure(y)
+n = xq.measure(y)
 print(n)
-printqc()
-print(qmemcount())
+xq.printqc()
+print(xq.qmemcount())

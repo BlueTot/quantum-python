@@ -21,6 +21,29 @@ wheels = [
 ]
 
 [[package]]
+name = "exqueri"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "qiskit" },
+    { name = "qiskit-aer" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "qiskit", specifier = ">=2,<3" },
+    { name = "qiskit-aer", specifier = ">=0.17,<1" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8,<10" }]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -232,29 +255,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/7d/8d/742a0962666c60912cdc0125ef7c1502bd4a44494301dc18161b03341688/qiskit_aer-0.18.4-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:d633328268a5390bfd5dcedb496960368759873b7493b953b1e1e0e371e7967e", size = 14223072, upload-time = "2026-11-17T04:14:43.823Z" },
     { url = "https://files.pythonhosted.org/packages/84/6a/2bc6a90da97b6129587fa1c6b504832a0551c931ec6a73703d32fe7bc5a3/qiskit_aer-0.18.4-cp315-cp315-win_amd64.whl", hash = "sha256:e829ac2ffe865527618a593c3b74a79515c9a133171d8184dc34ebbbbe5ff389", size = 10006078, upload-time = "2026-11-17T04:14:45.949Z" },
 ]
-
-[[package]]
-name = "quantum-python"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "qiskit" },
-    { name = "qiskit-aer" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "qiskit", specifier = ">=2,<3" },
-    { name = "qiskit-aer", specifier = ">=0.17,<1" },
-]
-
-[package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8,<10" }]
 
 [[package]]
 name = "rustworkx"

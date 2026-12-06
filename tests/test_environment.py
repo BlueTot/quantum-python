@@ -1,17 +1,16 @@
 """Smoke tests for the installed package and local Qiskit execution."""
 
-from importlib import import_module
 from importlib.metadata import distribution
 
 from qiskit import QuantumCircuit, transpile
 from qiskit_aer import AerSimulator
 
+import exqueri as xq
 
-def test_qython_is_installed():
-    package = import_module("qython")
 
-    assert package.__file__ is not None
-    assert distribution("quantum-python").metadata["Name"] == "quantum-python"
+def test_exqueri_is_installed():
+    assert xq.__file__ is not None
+    assert distribution("exqueri").metadata["Name"] == "exqueri"
 
 
 def test_aer_runs_a_measured_circuit():

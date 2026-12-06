@@ -2,37 +2,37 @@
 
 import pytest
 
-import qython as q
+import exqueri as xq
 
 
 def test_bit_and_one_bit_views_accept_boolean_and_fitting_integer_literals():
-    @q.program
+    @xq.program
     def build():
-        flag = q.bit()
-        word = q.uint(2)
+        flag = xq.bit()
+        word = xq.uint(2)
         low = word[0]
 
         # Boolean registers accept Boolean literals; the 0/1 integer spelling
         # is also useful when translating ordinary classical code.
         for expression in (flag == True, flag == False, flag == 0, flag == 1):  # noqa: E712
-            q.phase(0.1 * expression)
+            xq.phase(0.1 * expression)
         for expression in (low == True, low == False, low == 0, low == 1):  # noqa: E712
-            q.phase(0.1 * expression)
+            xq.phase(0.1 * expression)
 
         # A two-bit unsigned register accepts fitting integer constants.
         for value in (0, 1, 2, 3):
-            q.phase(0.1 * (word == value))
-        return q.measure(word)
+            xq.phase(0.1 * (word == value))
+        return xq.measure(word)
 
     built = build.build()
     assert [operation.kind for operation in built.operations].count("phase") == 12
 
 
 def test_register_expression_construction_is_pure_and_truth_is_deferred():
-    @q.program
+    @xq.program
     def build():
-        word = q.uint(2)
-        bit = q.bit()
+        word = xq.uint(2)
+        bit = xq.bit()
         equality = word == 2
         inequality = word != 0
         # A pure XOR expression is valid even when both operands alias; only
@@ -42,8 +42,8 @@ def test_register_expression_construction_is_pure_and_truth_is_deferred():
         for value in (word, bit, equality, inequality, bitwise):
             with pytest.raises(TypeError, match="Python|condition|truth"):
                 bool(value)
-        q.phase(0.25 * equality)
-        return q.measure(word)
+        xq.phase(0.25 * equality)
+        return xq.measure(word)
 
     built = build.build()
     assert [operation.kind for operation in built.operations] == ["phase", "measure"]
@@ -51,10 +51,10 @@ def test_register_expression_construction_is_pure_and_truth_is_deferred():
 
 
 def test_unsupported_augmented_updates_raise_before_rebinding():
-    @q.program
+    @xq.program
     def build():
-        target = q.uint(2)
-        source = q.uint(2)
+        target = xq.uint(2)
+        source = xq.uint(2)
         with pytest.raises((TypeError, ValueError)):
             target ^= source
         with pytest.raises((TypeError, ValueError)):
@@ -72,18 +72,18 @@ def test_unsupported_augmented_updates_raise_before_rebinding():
     [
         lambda word: word == -1,
         lambda word: word == 4,
-        lambda word: word ^ q.bit(),
-        lambda word: word ^ q.uint(1),
-        lambda word: word[0] ^ q.uint(1),
+        lambda word: word ^ xq.bit(),
+        lambda word: word ^ xq.uint(1),
+        lambda word: word[0] ^ xq.uint(1),
         lambda word: ~word,
-        lambda word: word ^ q.measure(word),
+        lambda word: word ^ xq.measure(word),
         lambda word: word == True,
     ],
 )
 def test_register_expression_validation_rejects_bad_literals_domains_and_widths(action):
-    @q.program
+    @xq.program
     def invalid():
-        word = q.uint(2)
+        word = xq.uint(2)
         action(word)
 
     with pytest.raises((TypeError, ValueError)):
@@ -93,17 +93,17 @@ def test_register_expression_validation_rejects_bad_literals_domains_and_widths(
 def test_expression_owner_is_checked_when_consumed():
     handles = []
 
-    @q.program
+    @xq.program
     def first():
-        word = q.uint(2)
+        word = xq.uint(2)
         handles.append(word)
-        return q.measure(word)
+        return xq.measure(word)
 
     first.build()
 
-    @q.program
+    @xq.program
     def second():
-        q.phase(0.5 * (handles[0] == 1))
+        xq.phase(0.5 * (handles[0] == 1))
 
     with pytest.raises(ValueError, match="another|program|build"):
         second.build()
@@ -112,16 +112,16 @@ def test_expression_owner_is_checked_when_consumed():
 def test_binary_expression_owner_is_checked():
     foreign = []
 
-    @q.program
+    @xq.program
     def first():
-        foreign.append(q.uint(2))
+        foreign.append(xq.uint(2))
         return None
 
     first.build()
 
-    @q.program
+    @xq.program
     def second():
-        local = q.uint(2)
+        local = xq.uint(2)
         local ^ foreign[0]
 
     with pytest.raises(ValueError, match="another|program|build"):
@@ -129,9 +129,9 @@ def test_binary_expression_owner_is_checked():
 
 
 def test_chained_expression_truth_is_deferred():
-    @q.program
+    @xq.program
     def build():
-        word = q.uint(2)
+        word = xq.uint(2)
         expression = (word == 1) & (word != 0)
         with pytest.raises(TypeError, match="Python|condition|truth"):
             bool(expression)
@@ -142,20 +142,20 @@ def test_chained_expression_truth_is_deferred():
 
 
 def test_boolean_domain_rejects_non_boolean_literals_but_accepts_zero_and_one():
-    @q.program
+    @xq.program
     def invalid():
-        flag = q.bit()
-        q.phase(0.1 * (flag == 2))
+        flag = xq.bit()
+        xq.phase(0.1 * (flag == 2))
 
     with pytest.raises((TypeError, ValueError)):
         invalid.build()
 
 
 def test_uint_one_is_unsigned_and_does_not_accept_boolean_literals():
-    @q.program
+    @xq.program
     def invalid():
-        word = q.uint(1)
-        q.phase(0.1 * (word == True))  # noqa: E712
+        word = xq.uint(1)
+        xq.phase(0.1 * (word == True))  # noqa: E712
 
     with pytest.raises((TypeError, ValueError)):
         invalid.build()

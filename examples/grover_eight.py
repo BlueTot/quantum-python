@@ -1,20 +1,20 @@
 from math import pi
 
-import qython as q
+import exqueri as xq
 
 
-@q.program
+@xq.program
 def grover_eight(marked):
-    x = q.uint(3)
-    q.h(x)
+    x = xq.uint(3)
+    xq.h(x)
 
     for _ in range(2):
-        q.phase(pi * (x == marked))  # Flip the phase of the marked state.
-        q.h(x)
-        q.phase(pi * (x != 0))       # Together with the H gates, amplify it.
-        q.h(x)
+        xq.phase(pi * (x == marked))  # Flip the phase of the marked state.
+        xq.h(x)
+        xq.phase(pi * (x != 0))       # Together with the H gates, amplify it.
+        xq.h(x)
 
-    return q.measure(x)
+    return xq.measure(x)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Typed symbolic values used while recording a qython program.
+"""Typed symbolic values used while recording a exqueri program.
 
 The objects here are descriptions of values on wires, never concrete values.
 They deliberately reject Python truth conversion so a builder cannot branch on

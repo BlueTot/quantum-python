@@ -110,7 +110,7 @@ class Builder:
         return register
 
 
-_active_builder: ContextVar[Builder | None] = ContextVar("qython_builder", default=None)
+_active_builder: ContextVar[Builder | None] = ContextVar("exqueri_builder", default=None)
 
 
 def current_builder() -> Builder:

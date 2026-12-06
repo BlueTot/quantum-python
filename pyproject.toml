@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "quantum-python"
+name = "exqueri"
 version = "0.1.0"
 description = "An experimental Python-embedded quantum language targeting Qiskit."
 readme = "README.md"
@@ -17,7 +17,7 @@ dependencies = [
 dev = ["pytest>=8,<10"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/qython"]
+packages = ["src/exqueri"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

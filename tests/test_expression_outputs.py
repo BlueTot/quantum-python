@@ -2,16 +2,16 @@
 
 import pytest
 
-import qython as q
+import exqueri as xq
 
 
 def test_classical_composition_is_decoded_per_shot_and_stays_correlated():
-    @q.program
+    @xq.program
     def read_twice():
-        bit = q.bit()
-        q.h(bit)
-        first = q.measure(bit)
-        second = q.measure(bit)
+        bit = xq.bit()
+        xq.h(bit)
+        first = xq.measure(bit)
+        second = xq.measure(bit)
         return first, second, first ^ second, first & second
 
     result = read_twice.build().run(shots=128, seed=4)
@@ -23,10 +23,10 @@ def test_classical_composition_is_decoded_per_shot_and_stays_correlated():
 
 
 def test_reflected_bitwise_operators_and_width_are_preserved():
-    @q.program
+    @xq.program
     def read_words():
-        word = q.uint(3, init=5)
-        value = q.measure(word)
+        word = xq.uint(3, init=5)
+        value = xq.measure(word)
         return (
             value ^ 2,
             2 ^ value,
@@ -39,10 +39,10 @@ def test_reflected_bitwise_operators_and_width_are_preserved():
 
 
 def test_boolean_classical_expression_differs_from_direct_integer_output():
-    @q.program
+    @xq.program
     def read_bit():
-        bit = q.bit(init=1)
-        value = q.measure(bit)
+        bit = xq.bit(init=1)
+        value = xq.measure(bit)
         return value == 1, value
 
     result = read_bit.build().run(shots=4)
@@ -53,10 +53,10 @@ def test_boolean_classical_expression_differs_from_direct_integer_output():
 
 
 def test_width_one_unsigned_bitwise_output_remains_an_integer():
-    @q.program
+    @xq.program
     def read_word():
-        word = q.uint(1, init=1)
-        value = q.measure(word)
+        word = xq.uint(1, init=1)
+        value = xq.measure(word)
         return value ^ 1
 
     sample = read_word.build().run(shots=1).samples()[0]
@@ -65,22 +65,22 @@ def test_width_one_unsigned_bitwise_output_remains_an_integer():
 
 
 def test_nested_classical_outputs_retain_shape_and_repeated_handles():
-    @q.program
+    @xq.program
     def nested():
-        word = q.uint(2, init=2)
-        value = q.measure(word)
+        word = xq.uint(2, init=2)
+        value = xq.measure(word)
         return (value == 2, (value ^ 1, value & 1))
 
     assert nested.build().run(shots=4).counts() == {(True, (3, 0)): 4}
 
 
 def test_classical_word_comparisons_use_both_operands_from_the_current_shot():
-    @q.program
+    @xq.program
     def sample():
-        a, b = q.uint(2), q.uint(2)
-        q.h(a)
-        q.h(b)
-        left, right = q.measure(a), q.measure(b)
+        a, b = xq.uint(2), xq.uint(2)
+        xq.h(a)
+        xq.h(b)
+        left, right = xq.measure(a), xq.measure(b)
         masked = (left ^ right) & 2
         return left, right, masked, ~(masked < 2)
 
@@ -91,9 +91,9 @@ def test_classical_word_comparisons_use_both_operands_from_the_current_shot():
 
 
 def test_returning_a_quantum_expression_is_rejected():
-    @q.program
+    @xq.program
     def invalid():
-        word = q.uint(2)
+        word = xq.uint(2)
         return word == 0
 
     with pytest.raises(TypeError, match="measurement|output|classical"):
@@ -101,13 +101,13 @@ def test_returning_a_quantum_expression_is_rejected():
 
 
 def test_returning_a_foreign_classical_expression_is_rejected():
-    @q.program
+    @xq.program
     def source():
-        return q.measure(q.bit())
+        return xq.measure(xq.bit())
 
     foreign = source.build().output
 
-    @q.program
+    @xq.program
     def invalid():
         return foreign ^ 1
 

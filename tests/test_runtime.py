@@ -5,8 +5,8 @@ from math import cos, pi, sin
 import pytest
 from qiskit.quantum_info import Statevector
 
-from qython.core import BuiltProgram, Measurement, Operation, Predicate, Register
-from qython.runtime import run, to_qiskit
+from exqueri.core import BuiltProgram, Measurement, Operation, Predicate, Register
+from exqueri.runtime import run, to_qiskit
 
 
 def basis_program():
