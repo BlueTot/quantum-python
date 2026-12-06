@@ -47,8 +47,9 @@ uv build
 ## Implementation status
 
 The installed `qython` package lives in `src/qython/`. It supports isolated
-`@q.program` builds, registers, terminal measurement, ideal execution, per-shot
-results, and reusable `@q.unitary` operations with `q.adjoint`. See the
+`@q.program` builds, fixed-width registers, Boolean and bitwise expressions,
+predicate-dependent phase, terminal measurement, per-shot output expressions,
+ideal execution, and reusable `@q.unitary` operations with `q.adjoint`. See the
 [implementation guide](docs/implementation.md) for supported operations,
 architecture, examples, and current restrictions.
 

@@ -12,93 +12,9 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import update_wrapper
 from inspect import iscoroutinefunction, isgeneratorfunction
-from math import isfinite
-from numbers import Real
 from typing import Callable, Iterator, TypeAlias
 
-
-class _Symbolic:
-    def __bool__(self) -> bool:
-        raise TypeError("Symbolic values cannot be used as Python conditions.")
-
-
-def _integer(value: object, name: str) -> int:
-    if type(value) is not int:
-        raise TypeError(f"{name} must be a Python integer.")
-    return value
-
-
-def _angle(value: object) -> float:
-    if not isinstance(value, Real):
-        raise TypeError("A phase or rotation angle must be a real number.")
-    result = float(value)
-    if not isfinite(result):
-        raise ValueError("A phase or rotation angle must be finite.")
-    return result
-
-
-@dataclass(frozen=True, eq=False)
-class Register(_Symbolic):
-    """A view of qubits ordered from least to most significant bit."""
-
-    owner: object
-    wires: tuple[int, ...]
-
-    @property
-    def width(self) -> int:
-        return len(self.wires)
-
-    def __getitem__(self, index: int) -> Register:
-        _integer(index, "Register index")
-        if not 0 <= index < self.width:
-            raise IndexError("Register index is outside the register width.")
-        return Register(self.owner, (self.wires[index],))
-
-    def __iter__(self) -> Iterator[Register]:
-        return (self[index] for index in range(self.width))
-
-    def __eq__(self, other: object) -> Predicate:
-        return self._predicate(other, negated=False)
-
-    def __ne__(self, other: object) -> Predicate:
-        return self._predicate(other, negated=True)
-
-    def _predicate(self, value: object, *, negated: bool) -> Predicate:
-        _integer(value, "Comparison constant")
-        if not 0 <= value < 2**self.width:
-            raise ValueError("Comparison constant must fit the register width.")
-        return Predicate(self, value, negated)
-
-
-@dataclass(frozen=True, eq=False)
-class Predicate(_Symbolic):
-    """A pure equality or inequality test over the register's current wires."""
-
-    register: Register
-    value: int
-    negated: bool = False
-
-    def __rmul__(self, angle: float) -> PhaseAngle:
-        return PhaseAngle(_angle(angle), self)
-
-    def __mul__(self, angle: float) -> PhaseAngle:
-        return self.__rmul__(angle)
-
-
-@dataclass(frozen=True, eq=False)
-class PhaseAngle(_Symbolic):
-    """A real coefficient multiplied by a Boolean predicate."""
-
-    angle: float
-    predicate: Predicate
-
-
-@dataclass(frozen=True, eq=False)
-class Measurement(_Symbolic):
-    """A deferred per-shot unsigned value, not a concrete Python integer."""
-
-    owner: object
-    clbits: tuple[int, ...]
+from .expressions import Measurement, PhaseAngle, Predicate, Register, Value, _angle, _integer
 
 
 @dataclass(frozen=True)
@@ -109,12 +25,12 @@ class Operation:
     wires: tuple[int, ...] = ()
     clbits: tuple[int, ...] = ()
     angle: float = 0.0
-    predicate: Predicate | None = None
+    predicate: Value | None = None
     body: tuple[Operation, ...] = ()
     inverse: bool = False
 
 
-Output: TypeAlias = Measurement | tuple["Output", ...] | None
+Output: TypeAlias = Value | tuple["Output", ...] | None
 
 
 @dataclass(frozen=True)
@@ -180,12 +96,13 @@ class Builder:
             self._unitary_depth -= 1
             self.operations = parent
 
-    def allocate(self, width: int, init: int) -> Register:
+    def allocate(self, width: int, init: int, *, is_bool: bool = False) -> Register:
         if self._unitary_depth:
             raise ValueError("Private allocation inside a unitary requires scratch cleanup verification, which is not supported yet.")
         if self._terminal:
             raise ValueError("Allocation cannot follow terminal measurement.")
-        register = Register(self.owner, tuple(range(self.num_qubits, self.num_qubits + width)))
+        wires = tuple(range(self.num_qubits, self.num_qubits + width))
+        register = Register(self.owner, wires, is_bool=is_bool)
         self.num_qubits += width
         for index, wire in enumerate(register.wires):
             if (init >> index) & 1:
@@ -207,13 +124,15 @@ def current_builder() -> Builder:
 def _validate_output(value: object, builder: Builder) -> Output:
     if value is None:
         return None
-    if isinstance(value, Measurement):
+    if isinstance(value, Value):
+        if value.domain != "classical":
+            raise TypeError("A program may return only measurements or classical expressions.")
         if value.owner is not builder.owner:
-            raise ValueError("Measurement output belongs to another program build.")
+            raise ValueError("Classical output belongs to another program build.")
         return value
     if isinstance(value, tuple):
         return tuple(_validate_output(item, builder) for item in value)
-    raise TypeError("A program must return measurement outputs, tuples of outputs, or None.")
+    raise TypeError("A program must return measurements, classical expressions, tuples of outputs, or None.")
 
 
 class Program:
@@ -244,18 +163,22 @@ def program(function: Callable[..., object]) -> Program:
 
 def uint(width: int, init: int = 0) -> Register:
     """Allocate a fixed-width unsigned register in a basis state."""
+    return _allocate(width, init, is_bool=False)
+
+
+def _allocate(width: int, init: int, *, is_bool: bool) -> Register:
     _integer(width, "Register width")
     _integer(init, "Initial value")
     if width < 1:
         raise ValueError("Register width must be positive.")
     if not 0 <= init < 2**width:
         raise ValueError("Initial value must fit the register width.")
-    return current_builder().allocate(width, init)
+    return current_builder().allocate(width, init, is_bool=is_bool)
 
 
 def bit(init: int = 0) -> Register:
     """Allocate a single qubit in basis state zero or one."""
-    return uint(1, init)
+    return _allocate(1, init, is_bool=True)
 
 
 def _gate(kind: str, register: Register, *, one_bit: bool = False, angle: float = 0.0) -> None:
@@ -286,14 +209,18 @@ def rx(register: Register, theta: float) -> None:
     _gate("rx", register, one_bit=True, angle=_angle(theta))
 
 
-def phase(angle: float | Predicate | PhaseAngle) -> None:
+def phase(angle: float | Value | PhaseAngle) -> None:
     """Record a global phase or a constant phase conditioned on a predicate."""
     builder = current_builder()
-    if isinstance(angle, Predicate):
+    if isinstance(angle, Value):
         angle = PhaseAngle(1.0, angle)
     if isinstance(angle, PhaseAngle):
-        builder.check_register(angle.predicate.register)
-        builder.emit(Operation("phase", angle=_angle(angle.angle), predicate=angle.predicate))
+        predicate = angle.predicate
+        if predicate.domain != "quantum" or not predicate.is_bool:
+            raise TypeError("A phase expression must be a quantum Boolean value.")
+        if predicate.owner is not builder.owner:
+            raise ValueError("Expression belongs to another program build.")
+        builder.emit(Operation("phase", angle=_angle(angle.angle), predicate=predicate))
     else:
         builder.emit(Operation("phase", angle=_angle(angle)))
 
@@ -305,4 +232,4 @@ def measure(register: Register) -> Measurement:
     clbits = tuple(range(builder.num_clbits, builder.num_clbits + register.width))
     builder.emit(Operation("measure", wires=register.wires, clbits=clbits))
     builder.num_clbits += register.width
-    return Measurement(builder.owner, clbits)
+    return Measurement(builder.owner, clbits, is_bool=register.is_bool)

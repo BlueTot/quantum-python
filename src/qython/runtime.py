@@ -5,16 +5,18 @@ simulator, and exported circuits and returned collections do not share mutable
 state with the recorded program or its results.
 """
 
+from cmath import exp
 from collections import Counter
 from dataclasses import dataclass
 
 from qiskit import QuantumCircuit, transpile
+from qiskit.circuit.library import DiagonalGate
 from qiskit_aer import AerSimulator
 
-from .core import BuiltProgram, Measurement, Operation, Predicate
+from .core import BuiltProgram, Operation, Output
+from .expressions import Predicate, Value, evaluate, source_wires
 
 type Sample = int | tuple[Sample, ...] | None
-type OutputShape = Measurement | tuple[OutputShape, ...] | None
 
 
 @dataclass(frozen=True)
@@ -33,25 +35,39 @@ class Result:
 
 
 def _predicate_phase(
-    circuit: QuantumCircuit, predicate: Predicate, angle: float
+    circuit: QuantumCircuit, predicate: Value, angle: float
 ) -> None:
-    """Synthesize a constant comparison without allocating scratch qubits."""
-    wires = predicate.register.wires
-    if predicate.negated:
-        # exp(i*a*[x != k]) = exp(i*a) * exp(-i*a*[x == k]).
-        # Keep the global factor: it matters if this unitary is controlled later.
-        circuit.global_phase += angle
-        angle = -angle
-    zero_wires = [wire for index, wire in enumerate(wires)
-                  if not (predicate.value >> index) & 1]
-    for wire in zero_wires:
-        circuit.x(wire)
-    if len(wires) == 1:
-        circuit.p(angle, wires[0])
-    else:
-        circuit.mcp(angle, list(wires[:-1]), wires[-1])
-    for wire in reversed(zero_wires):
-        circuit.x(wire)
+    """Synthesize a phase expression without scratch qubits.
+
+    Simple equality/inequality predicates use a compact controlled-phase path;
+    composed expressions use a diagonal over their distinct source wires.
+    The latter is exponential in source-wire count but keeps the lowering
+    faithful without introducing temporary qubits.
+    """
+    if isinstance(predicate, Predicate):
+        wires = predicate.register.wires
+        if predicate.negated:
+            # exp(i*a*[x != k]) = exp(i*a) * exp(-i*a*[x == k]).
+            circuit.global_phase += angle
+            angle = -angle
+        zero_wires = [wire for index, wire in enumerate(wires)
+                      if not (predicate.value >> index) & 1]
+        for wire in zero_wires:
+            circuit.x(wire)
+        if len(wires) == 1:
+            circuit.p(angle, wires[0])
+        else:
+            circuit.mcp(angle, list(wires[:-1]), wires[-1])
+        for wire in reversed(zero_wires):
+            circuit.x(wire)
+        return
+    wires = tuple(source_wires(predicate))
+    diagonal = []
+    for index in range(1 << len(wires)):
+        memory = sum(((index >> offset) & 1) << wire
+                     for offset, wire in enumerate(wires))
+        diagonal.append(exp(1j * angle * evaluate(predicate, memory)))
+    circuit.append(DiagonalGate(diagonal), list(wires))
 
 
 def _append(circuit: QuantumCircuit, operations: tuple[Operation, ...]) -> None:
@@ -90,13 +106,12 @@ def to_qiskit(program: BuiltProgram) -> QuantumCircuit:
     return circuit
 
 
-def _decode(output: OutputShape, memory: int) -> Sample:
+def _decode(output: Output, memory: int) -> Sample:
     if output is None:
         return None
     if isinstance(output, tuple):
         return tuple(_decode(item, memory) for item in output)
-    return sum(((memory >> bit) & 1) << index
-               for index, bit in enumerate(output.clbits))
+    return evaluate(output, memory)
 
 
 def run(
